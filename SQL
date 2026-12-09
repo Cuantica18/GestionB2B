@@ -1,0 +1,275 @@
+CREATE DATABASE BD_GestionB2B_Final;
+GO
+
+USE BD_GestionB2B_Final;
+GO
+
+-- =============================================
+-- 1. TABLAS PRINCIPALES (RF01 - RF08)
+-- =============================================
+
+-- RF01: Clientes Corporativos B2B
+CREATE TABLE Clientes (
+    IdCliente INT IDENTITY(1,1) PRIMARY KEY,
+    RUC CHAR(11) NOT NULL UNIQUE,
+    RazonSocial VARCHAR(150) NOT NULL,
+    Contacto VARCHAR(100) NOT NULL,
+    Correo VARCHAR(100) NOT NULL,
+    Telefono VARCHAR(20) NOT NULL,
+    Activo BIT NOT NULL DEFAULT 1
+);
+GO
+
+-- RF02: Operaciones / Despachos (OP-001, OP-002...)
+-- IdCliente NULL = operación interna o sin cliente asignado (pertenece a la empresa B2B)
+CREATE TABLE Operaciones (
+    IdOperacion INT IDENTITY(1,1) PRIMARY KEY,
+    CodigoOperacion VARCHAR(15) NOT NULL UNIQUE,
+    Descripcion VARCHAR(200) NOT NULL,
+    IdCliente INT NULL,
+    FechaApertura DATETIME NOT NULL DEFAULT GETDATE(),
+    Estado VARCHAR(20) NOT NULL DEFAULT 'Activa', -- 'Activa', 'Cerrada'
+    CONSTRAINT FK_Operaciones_Clientes FOREIGN KEY (IdCliente) REFERENCES Clientes(IdCliente)
+);
+GO
+
+-- RF03: Tarifario Dinámico de Servicios Aduaneros y B2B
+CREATE TABLE ConceptosCobro (
+    IdConcepto INT IDENTITY(1,1) PRIMARY KEY,
+    Nombre VARCHAR(120) NOT NULL UNIQUE,
+    MontoBase DECIMAL(10,2) NOT NULL CHECK (MontoBase > 0),
+    EsMensual BIT NOT NULL DEFAULT 0, -- 1 = Aplica para facturación masiva mensual
+    Activo BIT NOT NULL DEFAULT 1
+);
+GO
+
+-- RF04, RF05, RF06: Ítems de Deuda Individuales y Masivos
+CREATE TABLE Deudas (
+    IdDeuda INT IDENTITY(1,1) PRIMARY KEY,
+    IdOperacion INT NOT NULL,
+    IdConcepto INT NOT NULL,
+    Periodo VARCHAR(20) NOT NULL, -- Ej: '2026-12' o 'Puntual'
+    Monto DECIMAL(10,2) NOT NULL CHECK (Monto > 0),
+    FechaEmision DATETIME NOT NULL DEFAULT GETDATE(),
+    Estado VARCHAR(20) NOT NULL DEFAULT 'Pendiente', -- 'Pendiente', 'Pagado'
+    VersionFila ROWVERSION NOT NULL, -- Control optimista de concurrencia
+    CONSTRAINT FK_Deudas_Operaciones FOREIGN KEY (IdOperacion) REFERENCES Operaciones(IdOperacion),
+    CONSTRAINT FK_Deudas_Conceptos FOREIGN KEY (IdConcepto) REFERENCES ConceptosCobro(IdConcepto)
+);
+GO
+
+-- RF07, RF08: Pagos Íntegros (100% por ítem) y Control de Duplicidad
+CREATE TABLE Pagos (
+    IdPago INT IDENTITY(1,1) PRIMARY KEY,
+    FechaPago DATETIME NOT NULL DEFAULT GETDATE(),
+    MetodoPago VARCHAR(50) NOT NULL,
+    NumeroOperacion VARCHAR(50) NULL,
+    MontoTotal DECIMAL(10,2) NOT NULL,
+    Observacion VARCHAR(200) NULL
+);
+GO
+
+CREATE TABLE DetallePagos (
+    IdDetalle INT IDENTITY(1,1) PRIMARY KEY,
+    IdPago INT NOT NULL,
+    IdDeuda INT NOT NULL UNIQUE, -- Garantía física en BD contra doble pago
+    MontoPagado DECIMAL(10,2) NOT NULL,
+    CONSTRAINT FK_DetallePagos_Pagos FOREIGN KEY (IdPago) REFERENCES Pagos(IdPago),
+    CONSTRAINT FK_DetallePagos_Deudas FOREIGN KEY (IdDeuda) REFERENCES Deudas(IdDeuda)
+);
+GO
+
+-- =============================================
+-- 2. PROCEDIMIENTOS ALMACENADOS DE NEGOCIO
+-- =============================================
+
+-- RF02: Registrar Operación generando código correlativo automático (OP-001, OP-002...)
+CREATE PROCEDURE sp_RegistrarOperacionCorrelativa
+    @Descripcion VARCHAR(200),
+    @IdCliente INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRAN;
+    DECLARE @SiguienteNum INT;
+    SELECT @SiguienteNum = ISNULL(MAX(IdOperacion), 0) + 1 FROM Operaciones WITH (UPDLOCK, HOLDLOCK);
+    
+    DECLARE @Codigo VARCHAR(15) = 'OP-' + RIGHT('000' + CAST(@SiguienteNum AS VARCHAR(10)), 3);
+
+    INSERT INTO Operaciones (CodigoOperacion, Descripcion, IdCliente, Estado)
+    VALUES (@Codigo, @Descripcion, @IdCliente, 'Activa');
+
+    COMMIT TRAN;
+    SELECT @Codigo AS CodigoGenerado;
+END;
+GO
+
+-- RF05: Generación Masiva de Cargo Mensual a todas las Operaciones Activas
+CREATE PROCEDURE sp_GenerarCargosMasivos
+    @IdConcepto INT,
+    @Periodo VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Monto DECIMAL(10,2);
+    SELECT @Monto = MontoBase FROM ConceptosCobro WHERE IdConcepto = @IdConcepto AND Activo = 1;
+
+    IF @Monto IS NULL
+    BEGIN
+        RAISERROR('El concepto de cobro no existe o está inactivo.', 16, 1);
+        RETURN;
+    END
+
+    -- Inserta solo en operaciones activas que aún no tengan ese concepto en ese periodo
+    INSERT INTO Deudas (IdOperacion, IdConcepto, Periodo, Monto, Estado)
+    SELECT o.IdOperacion, @IdConcepto, @Periodo, @Monto, 'Pendiente'
+    FROM Operaciones o
+    WHERE o.Estado = 'Activa'
+      AND NOT EXISTS (
+          SELECT 1 FROM Deudas d 
+          WHERE d.IdOperacion = o.IdOperacion 
+            AND d.IdConcepto = @IdConcepto 
+            AND d.Periodo = @Periodo
+      );
+
+    SELECT @@ROWCOUNT AS DeudasGeneradas;
+END;
+GO
+
+-- RF07 y RF08: Liquidación Total (100%) de múltiples ítems seleccionados con control de concurrencia
+CREATE PROCEDURE sp_LiquidarDeudasSeleccionadas
+    @IdsDeudas VARCHAR(MAX), -- Ej: '1,3,5'
+    @MetodoPago VARCHAR(50),
+    @NumeroOperacion VARCHAR(50) = NULL,
+    @Observacion VARCHAR(200) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    BEGIN TRY
+        BEGIN TRAN;
+
+        CREATE TABLE #DeudasTemp (IdDeuda INT PRIMARY KEY, Monto DECIMAL(10,2));
+
+        INSERT INTO #DeudasTemp (IdDeuda, Monto)
+        SELECT d.IdDeuda, d.Monto
+        FROM Deudas d WITH (UPDLOCK)
+        INNER JOIN STRING_SPLIT(@IdsDeudas, ',') s ON d.IdDeuda = CAST(TRIM(s.value) AS INT)
+        WHERE d.Estado = 'Pendiente';
+
+        DECLARE @TotalSolicitadas INT = (SELECT COUNT(*) FROM STRING_SPLIT(@IdsDeudas, ',') WHERE TRIM(value) <> '');
+        DECLARE @TotalValidas INT = (SELECT COUNT(*) FROM #DeudasTemp);
+
+        -- Si algún ítem ya fue cobrado por otro compañero hace milisegundos, aborta todo
+        IF @TotalSolicitadas = 0 OR @TotalSolicitadas <> @TotalValidas
+        BEGIN
+            ROLLBACK TRAN;
+            RAISERROR('Uno o más ítems seleccionados ya fueron pagados o no son válidos.', 16, 1);
+            RETURN;
+        END
+
+        DECLARE @MontoTotal DECIMAL(10,2) = (SELECT SUM(Monto) FROM #DeudasTemp);
+
+        INSERT INTO Pagos (MetodoPago, NumeroOperacion, MontoTotal, Observacion)
+        VALUES (@MetodoPago, @NumeroOperacion, @MontoTotal, @Observacion);
+
+        DECLARE @IdPago INT = SCOPE_IDENTITY();
+
+        INSERT INTO DetallePagos (IdPago, IdDeuda, MontoPagado)
+        SELECT @IdPago, IdDeuda, Monto FROM #DeudasTemp;
+
+        UPDATE d
+        SET d.Estado = 'Pagado'
+        FROM Deudas d
+        INNER JOIN #DeudasTemp t ON d.IdDeuda = t.IdDeuda;
+
+        COMMIT TRAN;
+        SELECT @IdPago AS IdPagoGenerado, @MontoTotal AS TotalCobrado;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- RF09: Reporte de Caja (Ingresos recaudados entre dos fechas)
+CREATE PROCEDURE sp_ReporteCajaPorFechas
+    @FechaInicio DATE,
+    @FechaFin DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT p.IdPago, p.FechaPago, p.MetodoPago, p.NumeroOperacion, p.MontoTotal, p.Observacion
+    FROM Pagos p
+    WHERE CAST(p.FechaPago AS DATE) BETWEEN @FechaInicio AND @FechaFin
+    ORDER BY p.FechaPago DESC;
+END;
+GO
+
+-- RF10 y RF12: Estado de Cuenta y Resumen Financiero por Cliente (RUC) para MVC, REST y gRPC
+CREATE PROCEDURE sp_EstadoCuentaClienteRUC
+    @RUC CHAR(11)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- ResultSet 1: Resumen ejecutivo (ideal para servicio gRPC rápido RF12)
+    SELECT 
+        c.IdCliente,
+        c.RUC,
+        c.RazonSocial,
+        COUNT(DISTINCT o.IdOperacion) AS TotalOperaciones,
+        SUM(CASE WHEN d.Estado = 'Pendiente' THEN 1 ELSE 0 END) AS CantidadDeudasPendientes,
+        ISNULL(SUM(CASE WHEN d.Estado = 'Pendiente' THEN d.Monto ELSE 0 END), 0) AS MontoTotalPendiente,
+        ISNULL(SUM(CASE WHEN d.Estado = 'Pagado' THEN d.Monto ELSE 0 END), 0) AS MontoTotalPagado
+    FROM Clientes c
+    LEFT JOIN Operaciones o ON c.IdCliente = o.IdCliente
+    LEFT JOIN Deudas d ON o.IdOperacion = d.IdOperacion
+    WHERE c.RUC = @RUC
+    GROUP BY c.IdCliente, c.RUC, c.RazonSocial;
+
+    -- ResultSet 2: Detalle de operaciones, cargos pendientes y pagos realizados (RF10)
+    SELECT 
+        o.CodigoOperacion,
+        o.Descripcion AS Operacion,
+        cc.Nombre AS Concepto,
+        d.Periodo,
+        d.Monto,
+        d.Estado,
+        d.FechaEmision,
+        p.FechaPago,
+        p.MetodoPago
+    FROM Clientes c
+    INNER JOIN Operaciones o ON c.IdCliente = o.IdCliente
+    INNER JOIN Deudas d ON o.IdOperacion = d.IdOperacion
+    INNER JOIN ConceptosCobro cc ON d.IdConcepto = cc.IdConcepto
+    LEFT JOIN DetallePagos dp ON d.IdDeuda = dp.IdDeuda
+    LEFT JOIN Pagos p ON dp.IdPago = p.IdPago
+    WHERE c.RUC = @RUC
+    ORDER BY d.Estado DESC, o.CodigoOperacion;
+END;
+GO
+
+-- =============================================
+-- 3. DATOS SEMILLA INICIALES (RF01 - RF04)
+-- =============================================
+INSERT INTO Clientes (RUC, RazonSocial, Contacto, Correo, Telefono) VALUES
+('20512345678', 'Importadora Pacífico S.A.C.', 'Carlos Mendoza', 'cmendoza@pacifico.com.pe', '987654321'),
+('20609876543', 'Logística Andina del Sur S.A.', 'Lucía Fernández', 'lfernandez@andina.pe', '912345678');
+
+EXEC sp_RegistrarOperacionCorrelativa 'Despacho Importación Marítima Callao', 1;
+EXEC sp_RegistrarOperacionCorrelativa 'Despacho Aéreo Carga Consolidada', 2;
+EXEC sp_RegistrarOperacionCorrelativa 'Carpeta Operativa Interna B2B', NULL;
+
+INSERT INTO ConceptosCobro (Nombre, MontoBase, EsMensual) VALUES
+('Gestión de DAM', 450.00, 0),
+('Visto Bueno', 180.00, 0),
+('Fee Mensual de Asesoría', 350.00, 1),
+('Flete Local', 280.00, 0),
+('Gastos Administrativos', 120.00, 1);
+
+INSERT INTO Deudas (IdOperacion, IdConcepto, Periodo, Monto, Estado) VALUES
+(1, 1, 'Puntual', 450.00, 'Pendiente'),
+(1, 2, 'Puntual', 180.00, 'Pendiente'),
+(2, 4, 'Puntual', 280.00, 'Pendiente');
+GO
