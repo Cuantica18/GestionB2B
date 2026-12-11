@@ -224,25 +224,119 @@ namespace GestionB2B.Services
         public async Task<bool> RegistrarConceptoAsync(Concepto c)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("INSERT INTO ConceptosCobro (Nombre, MontoBase, EsMensual) VALUES (@Nombre, @Monto, @Mensual)", cn);
-            cmd.Parameters.AddWithValue("@Nombre", c.Nombre);
-            cmd.Parameters.AddWithValue("@Monto", c.MontoBase);
-            cmd.Parameters.AddWithValue("@Mensual", c.EsMensual);
+
+            string sql = @"INSERT INTO ConceptosCobro
+                   (Nombre, MontoBase, EsMensual)
+                   VALUES (@Nombre, @Monto, @Mensual)";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.Add("@Nombre", SqlDbType.VarChar, 120)
+                .Value = c.Nombre.Trim();
+
+            var parametroMonto = cmd.Parameters.Add(
+                "@Monto", SqlDbType.Decimal);
+
+            parametroMonto.Precision = 10;
+            parametroMonto.Scale = 2;
+            parametroMonto.Value = c.MontoBase;
+
+            cmd.Parameters.Add("@Mensual", SqlDbType.Bit)
+                .Value = c.EsMensual;
+
             await cn.OpenAsync();
+
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
 
         public async Task<bool> ActualizarConceptoAsync(Concepto c)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("UPDATE ConceptosCobro SET Nombre=@Nombre, MontoBase=@Monto, EsMensual=@Mensual WHERE IdConcepto=@Id", cn);
-            cmd.Parameters.AddWithValue("@Id", c.IdConcepto);
-            cmd.Parameters.AddWithValue("@Nombre", c.Nombre);
-            cmd.Parameters.AddWithValue("@Monto", c.MontoBase);
-            cmd.Parameters.AddWithValue("@Mensual", c.EsMensual);
+
+            string sql = @"UPDATE ConceptosCobro
+                   SET Nombre = @Nombre,
+                       MontoBase = @Monto,
+                       EsMensual = @Mensual
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.Add("@Id", SqlDbType.Int)
+                .Value = c.IdConcepto;
+
+            cmd.Parameters.Add("@Nombre", SqlDbType.VarChar, 120)
+                .Value = c.Nombre.Trim();
+
+            var parametroMonto = cmd.Parameters.Add(
+                "@Monto", SqlDbType.Decimal);
+
+            parametroMonto.Precision = 10;
+            parametroMonto.Scale = 2;
+            parametroMonto.Value = c.MontoBase;
+
+            cmd.Parameters.Add("@Mensual", SqlDbType.Bit)
+                .Value = c.EsMensual;
+
             await cn.OpenAsync();
+
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
+
+        public async Task<Concepto?> ObtenerConceptoPorIdAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"SELECT IdConcepto,
+                          Nombre,
+                          MontoBase,
+                          EsMensual,
+                          Activo
+                   FROM ConceptosCobro
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            await using var dr = await cmd.ExecuteReaderAsync();
+
+            if (await dr.ReadAsync())
+            {
+                return new Concepto
+                {
+                    IdConcepto = dr.GetInt32(0),
+                    Nombre = dr.GetString(1),
+                    MontoBase = dr.GetDecimal(2),
+                    EsMensual = dr.GetBoolean(3),
+                    Activo = dr.GetBoolean(4)
+                };
+            }
+
+            return null;
+        }
+
+        public async Task<bool> DesactivarConceptoAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE ConceptosCobro
+                   SET Activo = 0
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
+
 
         // RF04 - RF08: Deudas y Liquidación Total
         public async Task<List<Deuda>> ListarDeudasAsync()

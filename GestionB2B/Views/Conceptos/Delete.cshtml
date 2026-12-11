@@ -1,0 +1,56 @@
+﻿@model GestionB2B.Models.Concepto
+
+@{
+    ViewData["Title"] = "Desactivar concepto";
+}
+
+<h2>Desactivar concepto de cobro</h2>
+
+<div class="alert alert-warning">
+    ¿Está seguro de que desea desactivar este concepto?
+
+    <hr />
+
+    El concepto dejará de estar disponible para nuevos
+    cobros. Las deudas registradas anteriormente
+    conservarán sus datos.
+</div>
+
+<div asp-validation-summary="ModelOnly"
+     class="text-danger"></div>
+
+<dl class="row">
+
+    <dt class="col-sm-3">Concepto de cobro</dt>
+    <dd class="col-sm-9">@Model.Nombre</dd>
+
+    <dt class="col-sm-3">Tarifa base</dt>
+    <dd class="col-sm-9">
+        S/ @Model.MontoBase.ToString("N2")
+    </dd>
+
+    <dt class="col-sm-3">Frecuencia de cobro</dt>
+    <dd class="col-sm-9">
+        @(Model.EsMensual ? "Mensual" : "No mensual")
+    </dd>
+
+    <dt class="col-sm-3">Estado actual</dt>
+    <dd class="col-sm-9">
+        <span class="badge bg-success">Activo</span>
+    </dd>
+
+</dl>
+
+<form asp-action="Delete"
+      asp-route-id="@Model.IdConcepto"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Confirmar desactivación
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>

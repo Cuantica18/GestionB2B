@@ -1,0 +1,78 @@
+﻿@model GestionB2B.Models.Concepto
+
+@{
+    ViewData["Title"] = "Editar concepto";
+}
+
+<h2>Editar concepto de cobro</h2>
+
+<p>Modifique los datos del servicio aduanero.</p>
+
+<form asp-action="Edit"
+      asp-route-id="@Model.IdConcepto"
+      method="post">
+
+    <input type="hidden" asp-for="IdConcepto" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Nombre"
+               class="form-label"></label>
+
+        <input asp-for="Nombre"
+               class="form-control"
+               maxlength="120"
+               required />
+
+        <span asp-validation-for="Nombre"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="MontoBase"
+               class="form-label"></label>
+
+        <input asp-for="MontoBase"
+               asp-format="{0:0.00}"
+               type="text"
+               inputmode="decimal"
+               pattern="[0-9]+(,[0-9]{1,2})?"
+               class="form-control"
+               required />
+
+        <small class="text-muted">
+            Utilice la coma para los decimales.
+            Ejemplo: 150,50
+        </small>
+
+        <span asp-validation-for="MontoBase"
+              class="text-danger"></span>
+    </div>
+
+    <div class="form-check mb-3">
+
+        <input asp-for="EsMensual"
+               class="form-check-input" />
+
+        <label asp-for="EsMensual"
+               class="form-check-label"></label>
+
+    </div>
+
+    <div class="alert alert-info">
+        La modificación de la tarifa base se aplicará
+        a los futuros cobros. No modificará los montos
+        de las deudas registradas anteriormente.
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        Guardar cambios
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>

@@ -18,12 +18,15 @@
             Task<bool> CerrarOperacionAsync(int id);
 
         // RF03: Tarifario Dinámico
-        Task<List<Concepto>> ListarConceptosAsync();
+            Task<List<Concepto>> ListarConceptosAsync();
             Task<bool> RegistrarConceptoAsync(Concepto c);
             Task<bool> ActualizarConceptoAsync(Concepto c);
+            Task<Concepto?> ObtenerConceptoPorIdAsync(int id);
 
-            // RF04 - RF08: Deudas Individuales, Masivas y Liquidación Total
-            Task<List<Deuda>> ListarDeudasAsync();
+            Task<bool> DesactivarConceptoAsync(int id);
+
+        // RF04 - RF08: Deudas Individuales, Masivas y Liquidación Total
+        Task<List<Deuda>> ListarDeudasAsync();
             Task<bool> RegistrarDeudaPuntualAsync(int idOperacion, int idConcepto, decimal monto);
             Task<int> GenerarCargosMasivosAsync(int idConcepto, string periodo);
             Task<(int IdPago, decimal TotalCobrado)> LiquidarDeudasAsync(List<int> idsDeudas, string metodoPago, string? numOp, string? obs);
