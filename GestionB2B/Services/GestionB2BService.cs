@@ -171,6 +171,34 @@ namespace GestionB2B.Services
             return codigo?.ToString() ?? string.Empty;
         }
 
+        // RF02: Cerrar operación aduanera
+        public async Task<bool> CerrarOperacionAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE Operaciones
+                   SET Estado = 'Cerrada'
+                   WHERE IdOperacion = @Id
+                   AND Estado = 'Activa'
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Deudas
+                       WHERE IdOperacion = @Id
+                       AND Estado <> 'Pagado'
+                   )";
+
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
+
+
         // RF03: Tarifario Dinámico
         public async Task<List<Concepto>> ListarConceptosAsync()
         {

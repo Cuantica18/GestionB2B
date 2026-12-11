@@ -1,0 +1,83 @@
+﻿@model GestionB2B.Models.OperacionRegistroViewModel
+
+@{
+    ViewData["Title"] = "Nueva operación";
+}
+
+<h2>Registrar operación aduanera</h2>
+
+<p>Complete los datos de la nueva operación.</p>
+
+<form asp-action="Create" method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Código de operación
+        </label>
+
+        <input type="text"
+               class="form-control"
+               value="Generado automáticamente"
+               disabled />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Descripcion"
+               class="form-label"></label>
+
+        <textarea asp-for="Descripcion"
+                  class="form-control"
+                  rows="3"
+                  maxlength="200"></textarea>
+
+        <span asp-validation-for="Descripcion"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="IdCliente"
+               class="form-label"></label>
+
+        <select asp-for="IdCliente"
+                asp-items="ViewBag.Clientes"
+                class="form-select">
+
+            <option value="">
+                Empresa B2B (Interna)
+            </option>
+
+        </select>
+
+        <span asp-validation-for="IdCliente"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Estado inicial
+        </label>
+
+        <input type="text"
+               class="form-control"
+               value="Activa"
+               disabled />
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        Registrar operación
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,52 @@
+﻿@model GestionB2B.Models.Operacion
+
+@{
+    ViewData["Title"] = "Cerrar operación";
+}
+
+<h2>Cerrar operación aduanera</h2>
+
+<div class="alert alert-warning">
+    ¿Está seguro de que desea cerrar esta operación?
+    <hr />
+    Confirme únicamente si los servicios aduaneros
+    han finalizado y todas las deudas están pagadas.
+</div>
+
+<div asp-validation-summary="ModelOnly"
+     class="text-danger"></div>
+
+<dl class="row">
+
+    <dt class="col-sm-3">Código de operación</dt>
+    <dd class="col-sm-9">@Model.CodigoOperacion</dd>
+
+    <dt class="col-sm-3">Descripción</dt>
+    <dd class="col-sm-9">@Model.Descripcion</dd>
+
+    <dt class="col-sm-3">Propietario</dt>
+    <dd class="col-sm-9">@Model.RazonSocialCliente</dd>
+
+    <dt class="col-sm-3">Fecha de apertura</dt>
+    <dd class="col-sm-9">
+        @Model.FechaApertura.ToString("dd/MM/yyyy")
+    </dd>
+
+    <dt class="col-sm-3">Estado actual</dt>
+    <dd class="col-sm-9">@Model.Estado</dd>
+
+</dl>
+
+<form asp-action="Cerrar"
+      asp-route-id="@Model.IdOperacion"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Confirmar cierre
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
