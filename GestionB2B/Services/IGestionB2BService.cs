@@ -1,5 +1,5 @@
 ﻿    using GestionB2B.Models;
-    using global::GestionB2B.Models;
+ 
 
     namespace GestionB2B.Services
     {
@@ -9,9 +9,11 @@
             Task<List<Cliente>> ListarClientesAsync();
             Task<bool> RegistrarClienteAsync(Cliente c);
             Task<bool> ActualizarClienteAsync(Cliente c);
+            Task<Cliente?> ObtenerClientePorIdAsync(int id);
+            Task<bool> DesactivarClienteAsync(int id);
 
-            // RF02: Operaciones Correlativas (OP-001...)
-            Task<List<Operacion>> ListarOperacionesAsync();
+        // RF02: Operaciones Correlativas (OP-001...)
+        Task<List<Operacion>> ListarOperacionesAsync();
             Task<string> RegistrarOperacionAsync(string descripcion, int? idCliente);
 
             // RF03: Tarifario Dinámico

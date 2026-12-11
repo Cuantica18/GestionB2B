@@ -64,6 +64,75 @@ namespace GestionB2B.Services
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
 
+        // RF01: Obtener cliente por identificador
+        public async Task<Cliente?> ObtenerClientePorIdAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"SELECT IdCliente, RUC, RazonSocial,
+                          Contacto, Correo, Telefono, Activo
+                   FROM Clientes
+                   WHERE IdCliente = @Id AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            await using var dr = await cmd.ExecuteReaderAsync();
+
+            if (await dr.ReadAsync())
+            {
+                return new Cliente
+                {
+                    IdCliente = dr.GetInt32(0),
+                    RUC = dr.GetString(1),
+                    RazonSocial = dr.GetString(2),
+                    Contacto = dr.GetString(3),
+                    Correo = dr.GetString(4),
+                    Telefono = dr.GetString(5),
+                    Activo = dr.GetBoolean(6)
+                };
+            }
+
+            return null;
+        }
+        
+        // RF01: Borrado lógico con validación de obligaciones
+        public async Task<bool> DesactivarClienteAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE Clientes
+                   SET Activo = 0
+                   WHERE IdCliente = @Id
+                   AND Activo = 1
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Operaciones
+                       WHERE IdCliente = @Id
+                       AND Estado <> 'Cerrada'
+                   )
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Deudas d
+                       INNER JOIN Operaciones o
+                       ON d.IdOperacion = o.IdOperacion
+                       WHERE o.IdCliente = @Id
+                       AND d.Estado = 'Pagado'
+                   )";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
         // RF02: Operaciones Correlativas (OP-001...)
         public async Task<List<Operacion>> ListarOperacionesAsync()
         {
