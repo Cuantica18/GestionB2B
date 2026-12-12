@@ -372,15 +372,35 @@ namespace GestionB2B.Services
             return lista;
         }
 
-        public async Task<bool> RegistrarDeudaPuntualAsync(int idOperacion, int idConcepto, decimal monto)
+        // RF04: Registrar una deuda individual
+        // RF04: Registrar una deuda individual
+        public async Task<bool> RegistrarDeudaPuntualAsync(
+            int idOperacion,
+            int idConcepto,
+            bool confirmarDuplicado = false)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("INSERT INTO Deudas (IdOperacion, IdConcepto, Periodo, Monto, Estado) VALUES (@IdOp, @IdCon, 'Puntual', @Monto, 'Pendiente')", cn);
-            cmd.Parameters.AddWithValue("@IdOp", idOperacion);
-            cmd.Parameters.AddWithValue("@IdCon", idConcepto);
-            cmd.Parameters.AddWithValue("@Monto", monto);
+
+            await using var cmd = new SqlCommand(
+                "dbo.sp_RegistrarDeudaPuntual", cn)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            cmd.Parameters.Add("@IdOperacion",
+                SqlDbType.Int).Value = idOperacion;
+
+            cmd.Parameters.Add("@IdConcepto",
+                SqlDbType.Int).Value = idConcepto;
+
+            cmd.Parameters.Add("@ConfirmarDuplicado",
+                SqlDbType.Bit).Value = confirmarDuplicado;
+
             await cn.OpenAsync();
-            return await cmd.ExecuteNonQueryAsync() > 0;
+
+            var resultado = await cmd.ExecuteScalarAsync();
+
+            return resultado is bool registrado && registrado;
         }
 
         public async Task<int> GenerarCargosMasivosAsync(int idConcepto, string periodo)

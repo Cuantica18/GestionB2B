@@ -1,0 +1,86 @@
+﻿@model IEnumerable<GestionB2B.Models.Deuda>
+
+@{
+    ViewData["Title"] = "Gestión de deudas";
+}
+
+<h2>Gestión de deudas aduaneras</h2>
+
+<p>Listado de deudas registradas en el sistema B2B.</p>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Mensaje"]
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        Nueva deuda
+    </a>
+</div>
+
+<div class="table-responsive">
+
+    <table class="table table-bordered table-striped">
+
+        <thead class="table-dark">
+            <tr>
+                <th>Operación</th>
+                <th>Cliente</th>
+                <th>Concepto de cobro</th>
+                <th>Periodo</th>
+                <th>Monto (S/)</th>
+                <th>Fecha de emisión</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var deuda in Model)
+            {
+                <tr>
+                    <td>@deuda.CodigoOperacion</td>
+
+                    <td>@deuda.RazonSocialCliente</td>
+
+                    <td>@deuda.NombreConcepto</td>
+
+                    <td>@deuda.Periodo</td>
+
+                    <td>S/ @deuda.Monto.ToString("N2")</td>
+
+                    <td>
+                        @deuda.FechaEmision.ToString("dd/MM/yyyy")
+                    </td>
+
+                    <td>
+                        @if (deuda.Estado == "Pendiente")
+                        {
+                            <span class="badge bg-warning text-dark">
+                                Pendiente
+                            </span>
+                        }
+                        else if (deuda.Estado == "Pagado")
+                        {
+                            <span class="badge bg-success">
+                                Pagado
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                @deuda.Estado
+                            </span>
+                        }
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
+</div>

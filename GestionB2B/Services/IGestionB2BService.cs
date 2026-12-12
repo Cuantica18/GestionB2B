@@ -27,8 +27,8 @@
 
         // RF04 - RF08: Deudas Individuales, Masivas y Liquidación Total
         Task<List<Deuda>> ListarDeudasAsync();
-            Task<bool> RegistrarDeudaPuntualAsync(int idOperacion, int idConcepto, decimal monto);
-            Task<int> GenerarCargosMasivosAsync(int idConcepto, string periodo);
+        Task<bool> RegistrarDeudaPuntualAsync(int idOperacion,int idConcepto,bool confirmarDuplicado = false);
+        Task<int> GenerarCargosMasivosAsync(int idConcepto, string periodo);
             Task<(int IdPago, decimal TotalCobrado)> LiquidarDeudasAsync(List<int> idsDeudas, string metodoPago, string? numOp, string? obs);
 
             // RF09 - RF12: Reportes de Caja, Estado de Cuenta por RUC y gRPC
