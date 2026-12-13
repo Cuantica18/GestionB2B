@@ -1,7 +1,21 @@
+using GestionB2B.Services;
+using GestionB2B.Grpc;
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddGrpc();
+
+builder.Services.AddGrpcClient<
+    ResumenClienteGrpc.ResumenClienteGrpcClient>(options =>
+    {
+        options.Address = new Uri(
+            builder.Configuration["Grpc:Direccion"]
+            ?? "https://localhost:7038");
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -34,6 +48,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+app.MapGrpcService<ResumenClienteGrpcService>();
 
 
 app.Run();
