@@ -33,6 +33,12 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+
+            <div id="notificacion"
+                 class="alert alert-info d-none"
+                 role="alert">
+            </div>
+
             @RenderBody()
         </main>
     </div>
@@ -45,6 +51,35 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script src="~/js/signalr/dist/browser/signalr.min.js"></script>
+   
+
+    <script>
+        const bibliotecaSignalR = Reflect.get(window, "signalR");
+
+        const conexion = new bibliotecaSignalR.HubConnectionBuilder()
+            .withUrl("/notificacionesHub")
+            .withAutomaticReconnect()
+            .build();
+
+        function mostrarNotificacion(mensaje = "") {
+            const aviso = document.getElementById("notificacion");
+
+            if (aviso) {
+                aviso.textContent = mensaje;
+                aviso.classList.remove("d-none");
+            }
+        }
+
+        conexion.on("RecibirNotificacion", mostrarNotificacion);
+
+        conexion.start()
+            .then(() => console.log("SignalR conectado"))
+            .catch(console.error);
+    </script>
+    
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

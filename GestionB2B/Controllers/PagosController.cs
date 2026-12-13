@@ -2,16 +2,22 @@
 using GestionB2B.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using GestionB2B.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
 namespace GestionB2B.Controllers
 {
     public class PagosController : Controller
     {
         private readonly IGestionB2BService _service;
+        private readonly IHubContext<NotificacionesHub> _hub;
 
-        public PagosController(IGestionB2BService service)
+        public PagosController(
+            IGestionB2BService service,
+            IHubContext<NotificacionesHub> hub)
         {
             _service = service;
+            _hub = hub;
         }
 
         // Cargar únicamente deudas pendientes
@@ -53,6 +59,10 @@ namespace GestionB2B.Controllers
                     TempData["Mensaje"] =
                         $"Pago N.º {resultado.IdPago} registrado correctamente. " +
                         $"Total cobrado: S/ {resultado.TotalCobrado:N2}";
+
+                    await _hub.Clients.All.SendAsync(
+                    "RecibirNotificacion",
+                     "Se ha registrado un nuevo pago.");
 
                     return RedirectToAction("Index", "Deudas");
                 }

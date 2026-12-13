@@ -1,5 +1,6 @@
 using GestionB2B.Services;
 using GestionB2B.Grpc;
+using GestionB2B.Hubs;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddGrpc();
+builder.Services.AddSignalR();
 
 builder.Services.AddGrpcClient<
     ResumenClienteGrpc.ResumenClienteGrpcClient>(options =>
@@ -50,5 +52,7 @@ app.MapControllerRoute(
     .WithStaticAssets();
 app.MapGrpcService<ResumenClienteGrpcService>();
 
+app.MapGrpcService<ResumenClienteGrpcService>();
 
+app.MapHub<NotificacionesHub>("/notificacionesHub");
 app.Run();
