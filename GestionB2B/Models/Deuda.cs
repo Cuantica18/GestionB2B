@@ -12,5 +12,8 @@
         public decimal Monto { get; set; }
         public DateTime FechaEmision { get; set; }
         public string Estado { get; set; } = "Pendiente";
+        public string? DescripcionOperacion { get; set; }
+        public DateTime? FechaPago { get; set; }
+        public string? MetodoPago { get; set; }
     }
 }

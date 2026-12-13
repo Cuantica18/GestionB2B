@@ -488,12 +488,15 @@ namespace GestionB2B.Services
                     detalle.Add(new Deuda
                     {
                         CodigoOperacion = dr.GetString(0),
-                        RazonSocialCliente = dr.GetString(1),
+                        DescripcionOperacion = dr.GetString(1),
+                        RazonSocialCliente = resumen?.RazonSocial,
                         NombreConcepto = dr.GetString(2),
                         Periodo = dr.GetString(3),
                         Monto = dr.GetDecimal(4),
                         Estado = dr.GetString(5),
-                        FechaEmision = dr.GetDateTime(6)
+                        FechaEmision = dr.GetDateTime(6),
+                        FechaPago = dr.IsDBNull(7) ? null : dr.GetDateTime(7),
+                        MetodoPago = dr.IsDBNull(8) ? null : dr.GetString(8)
                     });
                 }
             }
