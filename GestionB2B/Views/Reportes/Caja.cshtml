@@ -1,0 +1,87 @@
+﻿@model IEnumerable<GestionB2B.Models.PagoReporteDTO>
+
+@{
+    ViewData["Title"] = "Reporte de caja";
+    decimal total = Model.Sum(p => p.MontoTotal);
+}
+
+<h2>Reporte de caja por periodo</h2>
+
+<p>Consulte los ingresos recaudados entre dos fechas.</p>
+
+<form asp-action="Caja" method="get" class="mb-4">
+
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    <div class="row align-items-end">
+
+        <div class="col-md-4">
+            <label class="form-label">Fecha inicial</label>
+            <input type="date"
+                   name="inicio"
+                   value="@ViewBag.Inicio"
+                   class="form-control"
+                   required />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Fecha final</label>
+            <input type="date"
+                   name="fin"
+                   value="@ViewBag.Fin"
+                   class="form-control"
+                   required />
+        </div>
+
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary">
+                Consultar
+            </button>
+        </div>
+
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped">
+
+        <thead class="table-dark">
+            <tr>
+                <th>N.º Pago</th>
+                <th>Fecha de pago</th>
+                <th>Método de pago</th>
+                <th>N.º Operación</th>
+                <th>Monto</th>
+                <th>Observación</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var pago in Model)
+            {
+                <tr>
+                    <td>@pago.IdPago</td>
+                    <td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@pago.MetodoPago</td>
+                    <td>@pago.NumeroOperacion</td>
+                    <td>S/ @pago.MontoTotal.ToString("N2")</td>
+                    <td>@pago.Observacion</td>
+                </tr>
+            }
+        </tbody>
+
+    </table>
+</div>
+
+@if (!Model.Any() && ViewData.ModelState.IsValid)
+{
+    <p>No existen pagos registrados en el periodo seleccionado.</p>
+}
+
+@if (ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-info">
+        <strong>Total recaudado: S/ @total.ToString("N2")</strong>
+    </div>
+}
