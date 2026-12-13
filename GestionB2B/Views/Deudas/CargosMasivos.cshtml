@@ -1,0 +1,68 @@
+﻿@{
+    ViewData["Title"] = "Generación de Cargos Masivos";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">RF05 - Generación de Cargos Masivos Mensuales</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">
+                        Este proceso generará automáticamente un cargo pendiente para todas las <strong>operaciones activas</strong>.
+                        Si una operación ya tiene el concepto registrado en el periodo elegido, se omitirá para evitar duplicados.
+                    </p>
+
+                    @if (ViewBag.Exito != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <strong>¡Éxito!</strong> @ViewBag.Exito
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (ViewBag.Aviso != null)
+                    {
+                        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                            <strong>Atención:</strong> @ViewBag.Aviso
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error:</strong> @ViewBag.Error
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form asp-controller="Deudas" asp-action="CargosMasivos" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="idConcepto" class="form-label fw-bold">Concepto de Cobro Mensual</label>
+                            <select id="idConcepto" name="idConcepto" class="form-select" asp-items="ViewBag.Conceptos" required>
+                                <option value="">-- Seleccione un concepto --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="periodo" class="form-label fw-bold">Periodo de Facturación</label>
+                            <input type="month" id="periodo" name="periodo" class="form-control" value="@DateTime.Now.ToString("yyyy-MM")" required />
+                            <div class="form-text">Formato: Año-Mes (ejemplo: @DateTime.Now.ToString("yyyy-MM")).</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                Generar Cargos Masivos
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
