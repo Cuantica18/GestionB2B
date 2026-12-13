@@ -64,6 +64,75 @@ namespace GestionB2B.Services
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
 
+        // RF01: Obtener cliente por identificador
+        public async Task<Cliente?> ObtenerClientePorIdAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"SELECT IdCliente, RUC, RazonSocial,
+                          Contacto, Correo, Telefono, Activo
+                   FROM Clientes
+                   WHERE IdCliente = @Id AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            await using var dr = await cmd.ExecuteReaderAsync();
+
+            if (await dr.ReadAsync())
+            {
+                return new Cliente
+                {
+                    IdCliente = dr.GetInt32(0),
+                    RUC = dr.GetString(1),
+                    RazonSocial = dr.GetString(2),
+                    Contacto = dr.GetString(3),
+                    Correo = dr.GetString(4),
+                    Telefono = dr.GetString(5),
+                    Activo = dr.GetBoolean(6)
+                };
+            }
+
+            return null;
+        }
+        
+        // RF01: Borrado lógico con validación de obligaciones
+        public async Task<bool> DesactivarClienteAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE Clientes
+                   SET Activo = 0
+                   WHERE IdCliente = @Id
+                   AND Activo = 1
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Operaciones
+                       WHERE IdCliente = @Id
+                       AND Estado <> 'Cerrada'
+                   )
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Deudas d
+                       INNER JOIN Operaciones o
+                       ON d.IdOperacion = o.IdOperacion
+                       WHERE o.IdCliente = @Id
+                       AND d.Estado = 'Pagado'
+                   )";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
         // RF02: Operaciones Correlativas (OP-001...)
         public async Task<List<Operacion>> ListarOperacionesAsync()
         {
@@ -102,6 +171,34 @@ namespace GestionB2B.Services
             return codigo?.ToString() ?? string.Empty;
         }
 
+        // RF02: Cerrar operación aduanera
+        public async Task<bool> CerrarOperacionAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE Operaciones
+                   SET Estado = 'Cerrada'
+                   WHERE IdOperacion = @Id
+                   AND Estado = 'Activa'
+
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM Deudas
+                       WHERE IdOperacion = @Id
+                       AND Estado <> 'Pagado'
+                   )";
+
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
+
+
         // RF03: Tarifario Dinámico
         public async Task<List<Concepto>> ListarConceptosAsync()
         {
@@ -127,25 +224,119 @@ namespace GestionB2B.Services
         public async Task<bool> RegistrarConceptoAsync(Concepto c)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("INSERT INTO ConceptosCobro (Nombre, MontoBase, EsMensual) VALUES (@Nombre, @Monto, @Mensual)", cn);
-            cmd.Parameters.AddWithValue("@Nombre", c.Nombre);
-            cmd.Parameters.AddWithValue("@Monto", c.MontoBase);
-            cmd.Parameters.AddWithValue("@Mensual", c.EsMensual);
+
+            string sql = @"INSERT INTO ConceptosCobro
+                   (Nombre, MontoBase, EsMensual)
+                   VALUES (@Nombre, @Monto, @Mensual)";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.Add("@Nombre", SqlDbType.VarChar, 120)
+                .Value = c.Nombre.Trim();
+
+            var parametroMonto = cmd.Parameters.Add(
+                "@Monto", SqlDbType.Decimal);
+
+            parametroMonto.Precision = 10;
+            parametroMonto.Scale = 2;
+            parametroMonto.Value = c.MontoBase;
+
+            cmd.Parameters.Add("@Mensual", SqlDbType.Bit)
+                .Value = c.EsMensual;
+
             await cn.OpenAsync();
+
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
 
         public async Task<bool> ActualizarConceptoAsync(Concepto c)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("UPDATE ConceptosCobro SET Nombre=@Nombre, MontoBase=@Monto, EsMensual=@Mensual WHERE IdConcepto=@Id", cn);
-            cmd.Parameters.AddWithValue("@Id", c.IdConcepto);
-            cmd.Parameters.AddWithValue("@Nombre", c.Nombre);
-            cmd.Parameters.AddWithValue("@Monto", c.MontoBase);
-            cmd.Parameters.AddWithValue("@Mensual", c.EsMensual);
+
+            string sql = @"UPDATE ConceptosCobro
+                   SET Nombre = @Nombre,
+                       MontoBase = @Monto,
+                       EsMensual = @Mensual
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.Add("@Id", SqlDbType.Int)
+                .Value = c.IdConcepto;
+
+            cmd.Parameters.Add("@Nombre", SqlDbType.VarChar, 120)
+                .Value = c.Nombre.Trim();
+
+            var parametroMonto = cmd.Parameters.Add(
+                "@Monto", SqlDbType.Decimal);
+
+            parametroMonto.Precision = 10;
+            parametroMonto.Scale = 2;
+            parametroMonto.Value = c.MontoBase;
+
+            cmd.Parameters.Add("@Mensual", SqlDbType.Bit)
+                .Value = c.EsMensual;
+
             await cn.OpenAsync();
+
             return await cmd.ExecuteNonQueryAsync() > 0;
         }
+
+        public async Task<Concepto?> ObtenerConceptoPorIdAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"SELECT IdConcepto,
+                          Nombre,
+                          MontoBase,
+                          EsMensual,
+                          Activo
+                   FROM ConceptosCobro
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            await using var dr = await cmd.ExecuteReaderAsync();
+
+            if (await dr.ReadAsync())
+            {
+                return new Concepto
+                {
+                    IdConcepto = dr.GetInt32(0),
+                    Nombre = dr.GetString(1),
+                    MontoBase = dr.GetDecimal(2),
+                    EsMensual = dr.GetBoolean(3),
+                    Activo = dr.GetBoolean(4)
+                };
+            }
+
+            return null;
+        }
+
+        public async Task<bool> DesactivarConceptoAsync(int id)
+        {
+            await using var cn = new SqlConnection(_cn);
+
+            string sql = @"UPDATE ConceptosCobro
+                   SET Activo = 0
+                   WHERE IdConcepto = @Id
+                   AND Activo = 1";
+
+            await using var cmd = new SqlCommand(sql, cn);
+
+            cmd.Parameters.AddWithValue("@Id", id);
+
+            await cn.OpenAsync();
+
+            return await cmd.ExecuteNonQueryAsync() > 0;
+        }
+
 
         // RF04 - RF08: Deudas y Liquidación Total
         public async Task<List<Deuda>> ListarDeudasAsync()
@@ -181,15 +372,35 @@ namespace GestionB2B.Services
             return lista;
         }
 
-        public async Task<bool> RegistrarDeudaPuntualAsync(int idOperacion, int idConcepto, decimal monto)
+        // RF04: Registrar una deuda individual
+        // RF04: Registrar una deuda individual
+        public async Task<bool> RegistrarDeudaPuntualAsync(
+            int idOperacion,
+            int idConcepto,
+            bool confirmarDuplicado = false)
         {
             await using var cn = new SqlConnection(_cn);
-            await using var cmd = new SqlCommand("INSERT INTO Deudas (IdOperacion, IdConcepto, Periodo, Monto, Estado) VALUES (@IdOp, @IdCon, 'Puntual', @Monto, 'Pendiente')", cn);
-            cmd.Parameters.AddWithValue("@IdOp", idOperacion);
-            cmd.Parameters.AddWithValue("@IdCon", idConcepto);
-            cmd.Parameters.AddWithValue("@Monto", monto);
+
+            await using var cmd = new SqlCommand(
+                "dbo.sp_RegistrarDeudaPuntual", cn)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            cmd.Parameters.Add("@IdOperacion",
+                SqlDbType.Int).Value = idOperacion;
+
+            cmd.Parameters.Add("@IdConcepto",
+                SqlDbType.Int).Value = idConcepto;
+
+            cmd.Parameters.Add("@ConfirmarDuplicado",
+                SqlDbType.Bit).Value = confirmarDuplicado;
+
             await cn.OpenAsync();
-            return await cmd.ExecuteNonQueryAsync() > 0;
+
+            var resultado = await cmd.ExecuteScalarAsync();
+
+            return resultado is bool registrado && registrado;
         }
 
         public async Task<int> GenerarCargosMasivosAsync(int idConcepto, string periodo)
@@ -277,12 +488,15 @@ namespace GestionB2B.Services
                     detalle.Add(new Deuda
                     {
                         CodigoOperacion = dr.GetString(0),
-                        RazonSocialCliente = dr.GetString(1),
+                        DescripcionOperacion = dr.GetString(1),
+                        RazonSocialCliente = resumen?.RazonSocial,
                         NombreConcepto = dr.GetString(2),
                         Periodo = dr.GetString(3),
                         Monto = dr.GetDecimal(4),
                         Estado = dr.GetString(5),
-                        FechaEmision = dr.GetDateTime(6)
+                        FechaEmision = dr.GetDateTime(6),
+                        FechaPago = dr.IsDBNull(7) ? null : dr.GetDateTime(7),
+                        MetodoPago = dr.IsDBNull(8) ? null : dr.GetString(8)
                     });
                 }
             }

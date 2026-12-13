@@ -1,0 +1,74 @@
+﻿@model IEnumerable<GestionB2B.Models.Cliente>
+
+@{
+    ViewData["Title"] = "Clientes Corporativos";
+}
+
+<h2>Clientes Corporativos B2B</h2>
+
+<p>Listado de empresas registradas en el sistema.</p>
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Mensaje"]
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        Nuevo cliente
+    </a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>RUC</th>
+            <th>Razón Social</th>
+            <th>Contacto</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var cliente in Model)
+        {
+            <tr>
+                <td>@cliente.RUC</td>
+                <td>@cliente.RazonSocial</td>
+                <td>@cliente.Contacto</td>
+                <td>@cliente.Correo</td>
+                <td>@cliente.Telefono</td>
+                <td>
+                    @if (cliente.Activo)
+                    {
+                        <span class="badge bg-success">Activo</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Inactivo</span>
+                    }
+                </td>
+           
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@cliente.IdCliente"
+                       class="btn btn-warning btn-sm">
+                        Editar
+                    </a>
+
+                    <a asp-action="Delete"
+                       asp-route-id="@cliente.IdCliente"
+                       class="btn btn-danger btn-sm">
+                        Desactivar
+                    </a>
+                </td>
+            
+           </tr>
+
+        }
+    </tbody>
+</table>

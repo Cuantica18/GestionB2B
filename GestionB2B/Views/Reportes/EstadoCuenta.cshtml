@@ -1,0 +1,160 @@
+﻿@model IEnumerable<GestionB2B.Models.Deuda>
+
+@{
+    ViewData["Title"] = "Estado de cuenta";
+
+    var resumen = ViewBag.Resumen
+        as GestionB2B.Models.ResumenClienteDTO;
+
+    var operaciones = ViewBag.Operaciones
+        as List<GestionB2B.Models.Operacion>
+        ?? new List<GestionB2B.Models.Operacion>();
+}
+
+<h2>Estado de cuenta por RUC</h2>
+
+<p>Consulte las operaciones, deudas y pagos de un cliente.</p>
+
+<form asp-action="EstadoCuenta" method="get" class="mb-4">
+
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    <div class="row align-items-end">
+
+        <div class="col-md-5">
+            <label class="form-label">RUC del cliente</label>
+
+            <input type="text"
+                   name="ruc"
+                   value="@ViewBag.Ruc"
+                   class="form-control"
+                   maxlength="11"
+                   inputmode="numeric"
+                   pattern="[0-9]{11}"
+                   required />
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary">
+                Consultar
+            </button>
+        </div>
+
+    </div>
+</form>
+
+@if (resumen != null)
+{
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>@resumen.RazonSocial</strong>
+        </div>
+
+        <div class="card-body">
+
+            <p>RUC: @resumen.RUC</p>
+
+            <p>Total de operaciones: @resumen.TotalOperaciones</p>
+
+            <p>
+                Deudas pendientes:
+                @resumen.CantidadDeudasPendientes
+            </p>
+
+            <p class="text-danger">
+                Total pendiente:
+                S/ @resumen.MontoTotalPendiente.ToString("N2")
+            </p>
+
+            <p class="text-success">
+                Total pagado:
+                S/ @resumen.MontoTotalPagado.ToString("N2")
+            </p>
+
+        </div>
+    </div>
+
+    <h4>Operaciones del cliente</h4>
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var operacion in operaciones)
+            {
+                <tr>
+                    <td>@operacion.CodigoOperacion</td>
+                    <td>@operacion.Descripcion</td>
+                    <td>@operacion.Estado</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h4>Detalle de deudas y pagos</h4>
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>Operación</th>
+                    <th>Concepto</th>
+                    <th>Periodo</th>
+                    <th>Monto</th>
+                    <th>Estado</th>
+                    <th>Fecha de emisión</th>
+                    <th>Fecha de pago</th>
+                    <th>Método de pago</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var deuda in Model)
+                {
+                    <tr>
+                        <td>@deuda.CodigoOperacion</td>
+                        <td>@deuda.NombreConcepto</td>
+                        <td>@deuda.Periodo</td>
+                        <td>S/ @deuda.Monto.ToString("N2")</td>
+
+                        <td>
+                            @if (deuda.Estado == "Pagado")
+                            {
+                                <span class="badge bg-success">
+                                    Pagado
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    @deuda.Estado
+                                </span>
+                            }
+                        </td>
+
+                        <td>@deuda.FechaEmision.ToString("dd/MM/yyyy")</td>
+
+                        <td>
+                            @(deuda.FechaPago?.ToString("dd/MM/yyyy") ?? "-")
+                        </td>
+
+                        <td>@(deuda.MetodoPago ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <p>El cliente no tiene deudas registradas.</p>
+    }
+}

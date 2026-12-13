@@ -1,0 +1,137 @@
+﻿@model GestionB2B.Models.DeudaRegistroViewModel
+
+@{
+    ViewData["Title"] = "Nueva deuda";
+
+    bool requiereConfirmacion =
+        ViewBag.RequiereConfirmacion == true;
+}
+
+<h2>Registrar deuda individual</h2>
+<a asp-controller="Reportes"
+   asp-action="EstadoCuenta"
+   target="_blank"
+   rel="noopener"
+   class="btn btn-outline-info mb-3">
+    Consultar estado financiero del cliente
+</a>
+
+<p>Seleccione la operación y el concepto de cobro correspondiente.</p>
+
+<form asp-action="Create" method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="IdOperacion"
+               class="form-label"></label>
+
+        <select asp-for="IdOperacion"
+                asp-items="ViewBag.Operaciones"
+                class="form-select"
+                disabled="@requiereConfirmacion"
+                required>
+
+            <option value="">
+                -- Seleccione una operación --
+            </option>
+
+        </select>
+
+        <span asp-validation-for="IdOperacion"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="IdConcepto"
+               class="form-label"></label>
+
+        <select asp-for="IdConcepto"
+                asp-items="ViewBag.Conceptos"
+                class="form-select"
+                disabled="@requiereConfirmacion"
+                required>
+
+            <option value="">
+                -- Seleccione un concepto --
+            </option>
+
+        </select>
+
+        <span asp-validation-for="IdConcepto"
+              class="text-danger"></span>
+    </div>
+
+    <div class="alert alert-info">
+        El monto de la deuda se obtendrá automáticamente
+        de la tarifa vigente del concepto seleccionado.
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Periodo</label>
+
+        <input type="text"
+               class="form-control"
+               value="Puntual"
+               disabled />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Estado inicial</label>
+
+        <input type="text"
+               class="form-control"
+               value="Pendiente"
+               disabled />
+    </div>
+
+    @if (requiereConfirmacion)
+    {
+        <input type="hidden"
+               name="IdOperacion"
+               value="@Model.IdOperacion" />
+
+        <input type="hidden"
+               name="IdConcepto"
+               value="@Model.IdConcepto" />
+
+        <div class="alert alert-warning">
+            <strong>¡Posible cobro duplicado!</strong>
+
+            <p>
+                Ya existe un cobro por este concepto
+                para la operación seleccionada.
+            </p>
+
+            <p>
+                ¿Confirma que corresponde a un servicio
+                adicional realmente realizado?
+            </p>
+        </div>
+
+        <button type="submit"
+                name="ConfirmarDuplicado"
+                value="true"
+                class="btn btn-warning">
+            Confirmar nuevo cobro
+        </button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-success">
+            Registrar deuda
+        </button>
+    }
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,81 @@
+﻿@model IEnumerable<GestionB2B.Models.Operacion>
+
+@{
+    ViewData["Title"] = "Operaciones aduaneras";
+}
+
+<h2>Operaciones aduaneras B2B</h2>
+
+<p>Listado de operaciones registradas en el sistema.</p>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Mensaje"]
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        Nueva operación
+    </a>
+</div>
+
+<table class="table table-bordered table-striped">
+
+    <thead class="table-dark">
+        <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Propietario</th>
+            <th>Fecha de apertura</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var operacion in Model)
+        {
+            <tr>
+                <td>@operacion.CodigoOperacion</td>
+                <td>@operacion.Descripcion</td>
+                <td>@operacion.RazonSocialCliente</td>
+                <td>
+                    @operacion.FechaApertura.ToString("dd/MM/yyyy")
+                </td>
+                <td>
+                    @if (operacion.Estado == "Activa")
+                    {
+                        <span class="badge bg-success">
+                            Activa
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            @operacion.Estado
+                        </span>
+                    }
+                </td>
+
+                <td>
+                    @if (operacion.Estado == "Activa")
+                    {
+                        <a asp-action="Cerrar"
+                           asp-route-id="@operacion.IdOperacion"
+                           class="btn btn-danger btn-sm">
+                            Cerrar operación
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Finalizada</span>
+                    }
+                </td>
+
+            </tr>
+        }
+    </tbody>
+
+</table>

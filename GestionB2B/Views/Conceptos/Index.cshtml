@@ -1,0 +1,84 @@
+﻿@model IEnumerable<GestionB2B.Models.Concepto>
+
+@{
+    ViewData["Title"] = "Tarifario de servicios";
+}
+
+<h2>Tarifario de servicios aduaneros</h2>
+
+<p>Listado de conceptos de cobro activos.</p>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Mensaje"]
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        Nuevo concepto
+    </a>
+</div>
+
+<table class="table table-bordered table-striped">
+
+    <thead class="table-dark">
+        <tr>
+            <th>Concepto de cobro</th>
+            <th>Tarifa base (S/)</th>
+            <th>Frecuencia</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var concepto in Model)
+        {
+            <tr>
+                <td>@concepto.Nombre</td>
+
+                <td>S/ @concepto.MontoBase.ToString("N2")</td>
+
+                <td>
+                    @if (concepto.EsMensual)
+                    {
+                        <span class="badge bg-info text-dark">
+                            Mensual
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            No mensual
+                        </span>
+                    }
+                </td>
+
+                <td>
+                    <span class="badge bg-success">
+                        Activo
+                    </span>
+                </td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@concepto.IdConcepto"
+                       class="btn btn-warning btn-sm">
+                        Editar
+                    </a>
+
+                    <a asp-action="Delete"
+                       asp-route-id="@concepto.IdConcepto"
+                       class="btn btn-danger btn-sm">
+                        Desactivar
+                    </a>
+                </td>
+            </tr>
+        }
+
+    </tbody>
+
+</table>

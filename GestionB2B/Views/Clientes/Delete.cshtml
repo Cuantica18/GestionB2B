@@ -1,0 +1,50 @@
+﻿@model GestionB2B.Models.Cliente
+
+@{
+    ViewData["Title"] = "Desactivar cliente";
+}
+
+<h2>Desactivar cliente corporativo</h2>
+
+<div class="alert alert-warning">
+    ¿Está seguro de que desea desactivar este cliente?
+    <hr />
+    Solo podrá desactivarlo si todas sus deudas están
+    pagadas y sus operaciones han finalizado.
+</div>
+
+<div asp-validation-summary="ModelOnly"
+     class="text-danger"></div>
+
+<dl class="row">
+
+    <dt class="col-sm-3">RUC</dt>
+    <dd class="col-sm-9">@Model.RUC</dd>
+
+    <dt class="col-sm-3">Razón social</dt>
+    <dd class="col-sm-9">@Model.RazonSocial</dd>
+
+    <dt class="col-sm-3">Contacto</dt>
+    <dd class="col-sm-9">@Model.Contacto</dd>
+
+    <dt class="col-sm-3">Correo electrónico</dt>
+    <dd class="col-sm-9">@Model.Correo</dd>
+
+    <dt class="col-sm-3">Teléfono</dt>
+    <dd class="col-sm-9">@Model.Telefono</dd>
+
+</dl>
+
+<form asp-action="Delete"
+      asp-route-id="@Model.IdCliente"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Confirmar desactivación
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</form>
