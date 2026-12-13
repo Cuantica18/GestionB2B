@@ -20,15 +20,86 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
+
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link text-dark"
+                               asp-controller="Home"
+                               asp-action="Index">Inicio</a>
                         </li>
+
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Deudas" asp-action="CargosMasivos">Cargos Masivos</a>
+                            <a class="nav-link text-dark"
+                               asp-controller="Clientes"
+                               asp-action="Index">Clientes</a>
                         </li>
+
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link text-dark"
+                               asp-controller="Operaciones"
+                               asp-action="Index">Operaciones</a>
                         </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Conceptos"
+                               asp-action="Index">Tarifario</a>
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark"
+                               href="#" role="button"
+                               data-bs-toggle="dropdown"
+                               aria-expanded="false">
+                                Deudas
+                            </a>
+
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Deudas"
+                                       asp-action="Index">Listado de deudas</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Deudas"
+                                       asp-action="Create">Registrar deuda</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Deudas"
+                                       asp-action="CargosMasivos">Cargos masivos</a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Pagos"
+                               asp-action="Liquidar">Pagos</a>
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark"
+                               href="#" role="button"
+                               data-bs-toggle="dropdown"
+                               aria-expanded="false">
+                                Reportes
+                            </a>
+
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Reportes"
+                                       asp-action="Caja">Reporte de caja</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item"
+                                       asp-controller="Reportes"
+                                       asp-action="EstadoCuenta">Estado de cuenta</a>
+                                </li>
+                            </ul>
+                        </li>
+
                     </ul>
                 </div>
             </div>
